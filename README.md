@@ -37,7 +37,18 @@ each window, which the totals cannot show. The table's `routeCounts` lists the f
 stop here has the two numbers. A feed carried from an older table is left off that list, and its
 stops have no `rAm` or `rPm`: read that as unknown, never as met (`route.mjs`, `test-route.mjs`).
 
+**Leaving an agency out (2026-12-26).** Put the feed's id in `leftOut` in `transitFeeds.json`, here and in
+the app, for an agency that does not allow this use of its feed. The next run does not read it and takes
+its stops out of the table before anything else, so a county held or carried that night is held without
+them (`leftout.mjs`, `test-leftout.mjs`). One id is enough for an agency that has one per county.
+**The app must be live with the change before it is merged here:** it is the app that tells a reader near
+the agency's region that its timetable is not included. Earlier tables stay in this repository's history.
+
 **Fallback URL (2026-10-22).** A feed in `transitFeeds.json` may carry `fallbackUrl`: a second
 host of the same feed, tried only after `url` fails all its attempts (`fallback.mjs`,
 `test-fallback.mjs`). The run log says when a table was built from it. Long Beach Transit uses it
-(official Google Drive link first, then the Mobility Database hosted copy, mdb-1198).
+(official Google Drive link first, then the Mobility Database hosted copy, mdb-1198). Since 2026-12-26 the
+table says so too: `fallback` gives the feed and the first night of the run of such nights, and
+`state/feed-history.json` keeps the first address's own record under `<county>/<feed> primary`. A fallback
+that ends before the day the feed was last read to is a failed night, and last night's stops are carried.
+`state/tables-index.json` lists both kinds of feed by county: `late` (carried past the limit) and `fallback`.
