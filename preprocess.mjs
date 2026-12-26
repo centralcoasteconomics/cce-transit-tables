@@ -18,6 +18,7 @@ import { writeFileSync, mkdirSync, readFileSync, existsSync } from 'node:fs'
 import { recordNight, flapStatus } from './flap.mjs'
 import { carryDropped } from './carry.mjs'
 import { downloadWithFallback } from './fallback.mjs'
+import { feedService, carriedService, serviceWarning } from './service.mjs'
 
 const AM_START = 7 * 3600, AM_END = 9 * 3600
 const PM_START = 16 * 3600, PM_END = 18 * 3600
@@ -246,7 +247,11 @@ async function processFeed(feed) {
     })
   }
   console.log(`  ${feed.id}: ${out.length} stops with peak service (ref weekday ${refDate})`)
-  return { refDate, stops: out }
+  // Which days this feed's own timetable covers (service.mjs), written per feed into the table.
+  const service = feedService(calendar, calendarDates, new Set([...trips.values()].map((t) => t.serviceId)), refDate, TODAY)
+  const warning = serviceWarning(service, TODAY)
+  if (warning) console.warn(`  ${feed.id}: ${warning}`)
+  return { refDate, stops: out, service }
 }
 
 // EXPECTED-OUTAGE REGISTER (2026-09-25). The guards below are correct and must never be
@@ -321,12 +326,14 @@ for (const [county, feeds] of Object.entries(COUNTY_FEEDS)) {
   const stops = []
   const labels = []
   const failedFeeds = []
+  const service = {}
   let refDate = 'none'
   for (const feed of feeds) {
     try {
       const r = await processFeed(feed)
       stops.push(...r.stops)
       labels.push(feed.label)
+      service[feed.label] = r.service
       if (r.refDate !== 'none') refDate = r.refDate
     } catch (e) {
       console.error(`  ${feed.id}: FAILED — ${e.message} (keeping previous table's data absent for this feed)`)
@@ -398,6 +405,7 @@ for (const [county, feeds] of Object.entries(COUNTY_FEEDS)) {
       stops.push(...carry.stops)
       labels.push(...dropped)
       carriedNow = carry.carried
+      Object.assign(service, carriedService(prev, dropped))
       note += ` (carried: ${Object.entries(carry.carried).map(([l, d]) => `${l} since ${d}`).join('; ')})`
       ;(excused ? excusedList : failures).push(`${county}: feed carried forward: ${dropped.join('; ')}${flapOnly ? `; ${flapText}` : ''}`)
     } else if (dropped.length) {
@@ -428,7 +436,7 @@ for (const [county, feeds] of Object.entries(COUNTY_FEEDS)) {
     }
   }
 
-  const table = { generatedAt: new Date().toISOString(), county, refDate, feeds: labels, stops }
+  const table = { generatedAt: new Date().toISOString(), county, refDate, feeds: labels, service, stops }
   if (Object.keys(carriedNow).length) table.carried = carriedNow
   writeFileSync(`tables/${county}.json`, JSON.stringify(table))
   const delta = prev && prev.stops.length ? ` (was ${prev.stops.length})` : ''

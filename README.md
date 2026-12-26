@@ -23,6 +23,11 @@ table and every other feed publishes fresh; the table records `carried` (feed la
 night it was carried). After 7 nights of carrying, the old rule applies: the county is held. The
 run still goes red unless the failure is acknowledged or flapping (`carry.mjs`, `test-carry.mjs`).
 
+Each table also records `service`, one entry per feed label: the first and last days the feed's own
+timetable has service, the weekday counted (`ref`), and whether any of the seven days from the build
+has service (`inWeek`). The app uses it to say which agency's timetable is out of date and since when
+(`service.mjs`). Tables built before 2026-12-26 do not have it.
+
 **Fallback URL (2026-10-22).** A feed in `transitFeeds.json` may carry `fallbackUrl`: a second
 host of the same feed, tried only after `url` fails all its attempts (`fallback.mjs`,
 `test-fallback.mjs`). The run log says when a table was built from it. Long Beach Transit uses it
