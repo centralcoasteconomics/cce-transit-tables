@@ -21,6 +21,7 @@ import { carryDropped, MAX_CARRY_NIGHTS } from './carry.mjs'
 import { downloadWithFallback } from './fallback.mjs'
 import { feedService, carriedService, serviceWarning } from './service.mjs'
 import { addRoute, bestRoute, routeCountFeeds } from './route.mjs'
+import { splitLeftOut, cleaned } from './leftout.mjs'
 
 const AM_START = 7 * 3600, AM_END = 9 * 3600
 const PM_START = 16 * 3600, PM_END = 18 * 3600
@@ -31,9 +32,12 @@ const PM_START = 16 * 3600, PM_END = 18 * 3600
 const REGISTRY_URL = new URL('./transitFeeds.json', import.meta.url)
 const registry = JSON.parse(await readFile(REGISTRY_URL, 'utf8'))
 // Canonical keys are lowercase-with-spaces; table filenames are hyphenated.
+// Feeds named in the registry's `leftOut` are not read, and their stops leave the tables (leftout.mjs).
+const split = splitLeftOut(registry.counties, registry.leftOut)
 const COUNTY_FEEDS = Object.fromEntries(
-  Object.entries(registry.counties).map(([k, v]) => [k.replace(/\s+/g, '-'), v])
+  Object.entries(split.feeds).map(([k, v]) => [k.replace(/\s+/g, '-'), v])
 )
+const LEFT_OUT = Object.fromEntries(Object.entries(split.labels).map(([k, v]) => [k.replace(/\s+/g, '-'), v]))
 
 const toSec = (t) => {
   if (!t) return null
@@ -329,6 +333,16 @@ const only = (process.env.ONLY ?? '').split(',').map((s) => s.trim()).filter(Boo
 for (const [county, feeds] of Object.entries(COUNTY_FEEDS)) {
   if (only.length && !only.includes(county)) continue
   console.log(`${county}:`)
+  // First of all, so that no failure below can keep or carry a stop of an agency left out.
+  const without = cleaned(readTable(`tables/${county}.json`), LEFT_OUT[county])
+  if (without) {
+    writeFileSync(`tables/${county}.json`, JSON.stringify(without))
+    console.warn(`  ${county}: ${LEFT_OUT[county].join('; ')} left out; ${without.stops.length} stops stay`)
+  }
+  if (!feeds.length) {
+    summary.push(`${county}: every feed is left out`)
+    continue
+  }
   const stops = []
   const labels = []
   const failedFeeds = []
