@@ -20,7 +20,7 @@
     "madera": "Madera Metro (City of Madera) \u2014 Trillium feed calendar ended 2024-02-07 and Cal-ITP's Aug 2026 report still lists that source. Only Madera County Connection (which also serves the city) is wired.",
     "placer": "Auburn Transit publishes only a static document upload (6 stops). Placer County Transit, TART and Roseville are wired.",
     "solano": "Fairfield and Suisun Transit (FAST) and Vacaville City Coach publish only via 511.org (API key); their Trillium feeds ended 2025-07 and 2026-02. Rio Vista Delta Breeze\u2019s feed ended 2021. Only SolTrans (Vallejo/Benicia) is wired.",
-    "sonoma": "Petaluma Transit publishes only via 511.org (API key). Sonoma County Transit, Santa Rosa CityBus and SMART are wired.",
+    "sonoma": "Petaluma Transit publishes only via 511.org (API key). Sonoma County Transit, Santa Rosa CityBus and SMART are wired. Checked 2026-12-25: the open Sonoma County Transit file ended 2026-10-31 and its newer one is published only via 511.org (API key), so the wired timetable is out of date.",
     "tulare": "Porterville Transit's Trillium feed calendar ended 2022-10-12. TCRTA and Visalia Transit are wired."
   },
   "counties": {
@@ -344,12 +344,12 @@
     "placer": [
       {
         "id": "placercounty",
-        "url": "https://data.trilliumtransit.com/gtfs/placercounty-ca-us/placercounty-ca-us.zip",
+        "url": "https://feed.actionfigure.ai/placer-county-transit.zip",
         "label": "Placer County Transit"
       },
       {
         "id": "tart",
-        "url": "https://data.trilliumtransit.com/gtfs/laketahoe-ca-us/laketahoe-ca-us.zip",
+        "url": "https://feed.actionfigure.ai/tahoe-area-regional-transit.zip",
         "label": "TART (North Lake Tahoe)"
       },
       {
@@ -373,7 +373,7 @@
       },
       {
         "id": "sunline",
-        "url": "http://www.sunline.org/transit/google_transit.zip",
+        "url": "https://sunlinebus.com/gtfs",
         "label": "SunLine Transit (Coachella Valley)"
       },
       {
@@ -429,7 +429,7 @@
       },
       {
         "id": "vvta",
-        "url": "http://data.trilliumtransit.com/gtfs/victorville-ca-us/victorville-ca-us.zip",
+        "url": "https://ontime.vvta.org/gtfs",
         "label": "Victor Valley Transit Authority"
       },
       {
@@ -451,7 +451,7 @@
     "san diego": [
       {
         "id": "mts",
-        "url": "https://storage.googleapis.com/storage/v1/b/mdb-latest/o/us-california-san-diego-international-airport-metropolitan-transit-system-mts-gtfs-13.zip?alt=media",
+        "url": "https://files.mobilitydatabase.org/mdb-13/latest.zip",
         "label": "San Diego MTS (Mobility Database mirror)"
       },
       {
@@ -530,7 +530,7 @@
     "san mateo": [
       {
         "id": "samtrans",
-        "url": "https://www.samtrans.com/Assets/GTFS/samtrans/ST-GTFS.zip",
+        "url": "https://files.mobilitydatabase.org/mdb-2708/latest.zip",
         "label": "SamTrans"
       },
       {
@@ -700,6 +700,6 @@
       }
     ]
   },
-  "_mirrorNote": "MTS is served from the Mobility Database mirror because sdmts.com refuses connections from non-browser clients (verified 2026-08-29, same failure class as FEMA). The mirror was checked for currency before wiring \u2014 service window and feed_version both current \u2014 and the feed-vintage machinery will flag it if the mirror ever falls behind.",
+  "_mirrorNote": "MTS is served from the Mobility Database mirror because sdmts.com refuses connections from non-browser clients (verified 2026-08-29, same failure class as FEMA). The mirror was checked for currency before wiring \u2014 service window and feed_version both current \u2014 and the feed-vintage machinery will flag it if the mirror ever falls behind. 2026-12-25: the first mirror address stopped updating 2026-06-04 and its timetable ended 2026-09-05, so MTS now reads the catalog's current copy (mdb-13). SamTrans reads the catalog copy too (mdb-2708): the file on its own site ended 2026-11-14 and its newer one goes to 511.org (API key), which the catalog reads.",
   "_sharedFeedNote": "BART, Caltrain, Eastern Sierra Transit and Metrolink cross county lines. The engine reads feeds per county and requires unique ids, so the same URL is registered once per county it serves (bart / bart_cc / bart_sm, caltrain / caltrain_sf / caltrain_sc, easternsierra / easternsierra_mono, metrolink / metrolink_orange / metrolink_riverside / metrolink_sb / metrolink_ventura / metrolink_sd). The nightly pipeline downloads each registration separately; the files are under 1 MB (Metrolink 0.44 MB, 2026-10-21)."
 }
