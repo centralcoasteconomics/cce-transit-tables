@@ -1,6 +1,6 @@
 // The best single route at each stop (route.mjs). Run with `npm test`. No network.
 import { readFileSync } from 'node:fs'
-import { addRoute, bestRoute, routeCountFeeds } from './route.mjs'
+import { addRoute, bestRoute, routeCountFeeds, routesToConfirm } from './route.mjs'
 import { carryDropped } from './carry.mjs'
 
 let fail = 0
@@ -25,8 +25,21 @@ ok('no route at all reads 0 and 0', j(of()) === j({ rAm: 0, rPm: 0 }))
   ok('one stop without them takes the whole feed out', routeCountFeeds([fresh, { feedSource: 'New' }], ['New']).length === 0)
 }
 {
+  const by = (...rows) => { const m = new Map(); for (const [id, am, pm] of rows) addRoute(m, id, am, pm); return m }
+  const names = new Map([['r1', '10S'], ['r2', '10N'], ['r3', '9N'], ['r4', ''], ['r5', '10N'], ['r6', 'x'.repeat(80)]])
+  const ask = (am, pm, ...rows) => j(routesToConfirm(by(...rows), am, pm, names))
+  ok('one line under two ids: the names are given, in one order', ask(3, 3, ['r1', 1, 1], ['r2', 1, 1], ['r3', 1, 1]) === j({ routes: ['9N', '10N', '10S'] }) && ask(3, 3, ['r3', 1, 1], ['r2', 1, 1], ['r1', 1, 1]) === j({ routes: ['9N', '10N', '10S'] }))
+  ok('a stop where one id has two in each peak gets no names', ask(3, 3, ['r1', 2, 2], ['r2', 1, 1]) === '{}')
+  ok('a stop whose totals are below two in a peak gets no names', ask(2, 1, ['r1', 1, 1], ['r2', 1, 0]) === '{}')
+  ok('two and two only in different peaks still asks', ask(5, 5, ['r1', 5, 0], ['r2', 0, 5]) === j({ routes: ['10N', '10S'] }))
+  ok('a route with no name goes by its id, the same name is said once, a long one is cut', ask(4, 4, ['r4', 1, 1], ['r2', 1, 1], ['r5', 1, 1], ['r6', 1, 1]) === j({ routes: ['10N', 'r4', 'x'.repeat(30)] }))
+  ok('trips that name no route give no names', ask(4, 4, ['', 4, 4]) === '{}')
+  const kept = carryDropped({ feeds: ['Old'], stops: [{ feedSource: 'Old', am: 2, pm: 2, rAm: 1, rPm: 1, routes: ['10N', '10S'] }] }, ['Old'], '20261226')
+  ok('a carried stop keeps its names', j(kept.stops[0].routes) === j(['10N', '10S']))
+}
+{
   const src = readFileSync(new URL('./preprocess.mjs', import.meta.url), 'utf8')
-  ok('the builder writes the numbers and the mark', src.includes('...bestRoute(a.byRoute)') && src.includes('routeCounts: routeCountFeeds(stops, labels)'))
+  ok('the builder writes the numbers and the mark', src.includes('...bestRoute(a.byRoute)') && src.includes('...routesToConfirm(a.byRoute, a.am, a.pm, routeName)') && src.includes('routeCounts: routeCountFeeds(stops, labels)'))
 }
 console.log(`\ntest-route ${fail ? `${fail} FAILED` : 'all passed'}`)
 process.exit(fail ? 1 : 0)

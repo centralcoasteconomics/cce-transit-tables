@@ -28,6 +28,21 @@ export function bestRoute(byRoute) {
   return { rAm: best.am, rPm: best.pm }
 }
 
+/**
+ * The names of the routes seen in the two windows, only for a stop whose totals reach two in each while no single route
+ * id does. An agency can list one line under two ids (10N and 10S), so there the app asks the member to confirm, and
+ * the names say which routes to look at. Ids are never joined. `names` maps a route id to its name; a route without one
+ * goes by its id. Any other stop gets nothing.
+ */
+export function routesToConfirm(byRoute, am, pm, names) {
+  const { rAm, rPm } = bestRoute(byRoute)
+  if (am < 2 || pm < 2 || (rAm >= 2 && rPm >= 2)) return {}
+  const list = [...new Set([...byRoute.keys()].map((id) => String(names.get(id) || id).trim().slice(0, 30)).filter(Boolean))]
+  // Always in one order, so the file does not change when the feed's rows do.
+  list.sort((a, b) => a.localeCompare(b, 'en', { numeric: true }) || (a < b ? -1 : 1))
+  return list.length ? { routes: list } : {}
+}
+
 /** The feeds whose every stop in this table carries both numbers. A feed with no stops here is left out. */
 export function routeCountFeeds(stops, labels) {
   const has = new Map()

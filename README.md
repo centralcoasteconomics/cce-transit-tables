@@ -35,6 +35,12 @@ each window, which the totals cannot show. The table's `routeCounts` lists the f
 stop here has the two numbers. A feed carried from an older table is left off that list, and its
 stops have no `rAm` or `rPm`: read that as unknown, never as met (`route.mjs`, `test-route.mjs`).
 
+**Route names where the app must ask (2026-12-26).** `rAm` and `rPm` are one route id's counts, and some
+agencies list one line under two ids (10N and 10S). A stop whose `am` and `pm` both reach two while no
+one id has two in each window also carries `routes`, the names of the routes seen there in the two
+windows, so the app can ask the member about them by name. Ids are never joined. No other stop has the
+field, and a reader that does not know it ignores it (`route.mjs`, `test-route.mjs`).
+
 **Fallback URL (2026-10-22).** A feed in `transitFeeds.json` may carry `fallbackUrl`: a second
 host of the same feed, tried only after `url` fails all its attempts (`fallback.mjs`,
 `test-fallback.mjs`). The run log says when a table was built from it. Long Beach Transit uses it
