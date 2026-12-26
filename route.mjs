@@ -31,7 +31,7 @@ export function bestRoute(byRoute) {
 // What prints as nothing, breaks a line or turns the reading direction, and half characters: never part of a name.
 const NOT_IN_A_NAME = /[\p{Cc}\p{Cf}\p{Cs}\p{Default_Ignorable_Code_Point}\u2028\u2029]/gu
 /** A feed's own route name as plain text: cleaned, spaces joined, at most 30 whole characters. The app's bestRoute.ts does the same. */
-export const cleanName = (raw) => Array.from(String(raw ?? '').slice(0, 400).replace(NOT_IN_A_NAME, '').replace(/\s+/g, ' ').trim()).slice(0, 30).join('').trim()
+export const cleanName = (raw) => Array.from(String(raw ?? '').slice(0, 400).replace(/[\t\r\n\u2028\u2029]+/g, ' ').replace(NOT_IN_A_NAME, '').replace(/\s+/g, ' ').trim()).slice(0, 30).join('').trim()
 const MAX_NAMES = 12
 
 /**
