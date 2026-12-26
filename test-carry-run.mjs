@@ -65,11 +65,11 @@ globalThis.setTimeout = (f, ms, ...a) => later(f, 0, ...a)
   ok('a feed past the limit is in the index with its first night, though the county is fresh', JSON.stringify(late.index.late) === JSON.stringify({ 'two-feeds': { [B.label]: day(-9) } }) && late.index.counties['two-feeds'] > late.generatedAt && JSON.stringify(early.index.late) === '{}')
 
   // A feed with a second address.
-  const second = ({ down, ends = '', last = day(20), fallback, listed = true }) => {
+  const second = ({ down, ends = '', last = day(20), fallback, listed = true, inTable = true }) => {
     rmSync(join(dir, 'state'), { recursive: true, force: true })
     writeFileSync(join(dir, 'transitFeeds.json'), JSON.stringify({ counties: { spare: [A, C] } }))
     const generatedAt = `${iso(day(-1))}T10:30:00.000Z`
-    writeFileSync(join(dir, 'tables/spare.json'), JSON.stringify({ generatedAt, county: 'spare', refDate: day(-1), feeds: [A.label, C.label], service: { [A.label]: dates, [C.label]: { ...dates, last } }, stops: [old('Old A1', A.label), old('Old A2', A.label), ...(listed ? [old('Old C', C.label)] : [])], ...(fallback ? { fallback: { [C.label]: fallback } } : {}) }))
+    writeFileSync(join(dir, 'tables/spare.json'), JSON.stringify({ generatedAt, county: 'spare', refDate: day(-1), feeds: inTable ? [A.label, C.label] : [A.label], service: { [A.label]: dates, [C.label]: { ...dates, last } }, stops: [old('Old A1', A.label), old('Old A2', A.label), ...(listed ? [old('Old C', C.label)] : [])], ...(fallback ? { fallback: { [C.label]: fallback } } : {}) }))
     const r = spawnSync(process.execPath, ['--import', './stub.mjs', 'preprocess.mjs'], { cwd: dir, encoding: 'utf8', env: { ...process.env, DOWN: down, ENDS: ends, ONLY: '' } })
     return { code: r.status, log: r.stdout + r.stderr, t: table('spare'), generatedAt, index: JSON.parse(readFileSync(join(dir, 'state/tables-index.json'), 'utf8')), history: JSON.parse(readFileSync(join(dir, 'state/feed-history.json'), 'utf8')) }
   }
@@ -83,6 +83,8 @@ globalThis.setTimeout = (f, ms, ...a) => later(f, 0, ...a)
   ok('a fallback that ends before the table does is a failed night: last night\'s stops and dates are carried', names(behind.t, C.label) === 'Old C' && behind.t.carried[C.label] === day(-1) && behind.t.service[C.label].last === day(20) && !('fallback' in behind.t) && nightOf(behind, 'spare/c') === 'false', behind.log.slice(-600))
   const level = second({ down: C.url, ends: day(20) })
   ok('one that ends the same day is used', names(level.t, C.label) === 'New One,New Two')
+  const gone = second({ down: `${C.url} ${C.fallbackUrl}`, listed: false, inTable: false })
+  ok('both addresses fail for a feed the last table does not list: it is not said to come from the fallback', !gone.t.feeds.includes(C.label) && !('fallback' in gone.t), gone.log.slice(-600))
   const empty = second({ down: `${C.url} ${C.fallbackUrl}`, listed: false })
   ok('a failing feed with no stops of its own does not hold the county', empty.t.generatedAt > empty.generatedAt && names(empty.t, A.label) === 'New One,New Two' && empty.t.feeds.includes(C.label) && empty.t.carried[C.label] === day(-1), empty.log.slice(-600))
 } finally { rmSync(dir, { recursive: true, force: true }) }

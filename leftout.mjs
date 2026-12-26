@@ -7,13 +7,14 @@
 
 /** The registry's feeds by county, without the ones left out, and the labels left out per county. */
 export function splitLeftOut(counties, leftOut = []) {
-  const known = new Set(Object.values(counties).flat().map((f) => f.id))
-  const wrong = leftOut.filter((id) => !known.has(id))
+  const all = Object.values(counties).flat()
+  const wrong = leftOut.filter((id) => !all.some((f) => f.id === id))
   if (wrong.length) throw new Error(`leftOut names no feed: ${wrong.join(', ')}`)
-  const out = new Set(leftOut)
+  // By label: one agency has an id per county it is registered in, and naming one of them names the agency.
+  const out = new Set(all.filter((f) => leftOut.includes(f.id)).map((f) => f.label))
   return {
-    feeds: Object.fromEntries(Object.entries(counties).map(([c, fs]) => [c, fs.filter((f) => !out.has(f.id))])),
-    labels: Object.fromEntries(Object.entries(counties).map(([c, fs]) => [c, fs.filter((f) => out.has(f.id)).map((f) => f.label)]))
+    feeds: Object.fromEntries(Object.entries(counties).map(([c, fs]) => [c, fs.filter((f) => !out.has(f.label))])),
+    labels: Object.fromEntries(Object.entries(counties).map(([c, fs]) => [c, fs.filter((f) => out.has(f.label)).map((f) => f.label)]))
   }
 }
 
@@ -25,6 +26,6 @@ export function cleaned(table, labels) {
   if (!held) return null
   const t = { ...table, stops: table.stops.filter((s) => keep(s.feedSource)) }
   for (const k of ['feeds', 'routeCounts', 'carriedPastLimit']) if (Array.isArray(t[k])) t[k] = t[k].filter(keep)
-  for (const k of ['service', 'carried']) if (t[k]) t[k] = Object.fromEntries(Object.entries(t[k]).filter(([l]) => keep(l)))
+  for (const k of ['service', 'carried', 'fallback']) if (t[k]) t[k] = Object.fromEntries(Object.entries(t[k]).filter(([l]) => keep(l)))
   return t
 }

@@ -40,8 +40,9 @@ stops have no `rAm` or `rPm`: read that as unknown, never as met (`route.mjs`, `
 **Leaving an agency out (2026-12-26).** Put the feed's id in `leftOut` in `transitFeeds.json`, here and in
 the app, for an agency that does not allow this use of its feed. The next run does not read it and takes
 its stops out of the table before anything else, so a county held or carried that night is held without
-them (`leftout.mjs`, `test-leftout.mjs`). The app goes first: it is the app that tells a reader near the
-agency's region that its timetable is not included. Earlier tables stay in this repository's history.
+them (`leftout.mjs`, `test-leftout.mjs`). One id is enough for an agency that has one per county.
+**The app must be live with the change before it is merged here:** it is the app that tells a reader near
+the agency's region that its timetable is not included. Earlier tables stay in this repository's history.
 
 **Fallback URL (2026-10-22).** A feed in `transitFeeds.json` may carry `fallbackUrl`: a second
 host of the same feed, tried only after `url` fails all its attempts (`fallback.mjs`,

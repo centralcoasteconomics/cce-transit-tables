@@ -41,10 +41,10 @@ globalThis.setTimeout = (f, ms, ...a) => later(f, 0, ...a)
     rmSync(join(dir, 'state'), { recursive: true, force: true })
     writeFileSync(join(dir, 'transitFeeds.json'), JSON.stringify({ counties: { 'two feeds': [A, B], alone: [B] }, leftOut }))
     const feeds = [A.label, B.label]
-    writeFileSync(join(dir, 'tables/two-feeds.json'), JSON.stringify({ generatedAt: before, county: 'two-feeds', refDate: day(-1), feeds, service: { [A.label]: dates, [B.label]: dates }, routeCounts: feeds, stops: [old('Old A1', A.label), old('Old A2', A.label), ...Array.from({ length: bStops }, (_, i) => old(`Old B${i}`, B.label))], carried: { [B.label]: day(-9) }, carriedPastLimit: [B.label] }))
+    writeFileSync(join(dir, 'tables/two-feeds.json'), JSON.stringify({ generatedAt: before, county: 'two-feeds', refDate: day(-1), feeds, service: { [A.label]: dates, [B.label]: dates }, routeCounts: feeds, stops: [old('Old A1', A.label), old('Old A2', A.label), ...Array.from({ length: bStops }, (_, i) => old(`Old B${i}`, B.label))], carried: { [B.label]: day(-9) }, carriedPastLimit: [B.label], fallback: { [B.label]: day(-3) } }))
     writeFileSync(join(dir, 'tables/alone.json'), JSON.stringify({ generatedAt: before, county: 'alone', refDate: day(-1), feeds: [B.label], stops: [old('Old B', B.label)] }))
     const r = spawnSync(process.execPath, ['--import', './stub.mjs', 'preprocess.mjs'], { cwd: dir, encoding: 'utf8', env: { ...process.env, DOWN: down, ONLY: '' } })
-    return { code: r.status, log: r.stdout + r.stderr, two: JSON.parse(read('two-feeds')), alone: JSON.parse(read('alone')), text: read('two-feeds') + read('alone') }
+    return { code: r.status, log: r.stdout + r.stderr, two: JSON.parse(read('two-feeds')), alone: JSON.parse(read('alone')), text: read('two-feeds') + read('alone') + readFileSync(join(dir, 'state/tables-index.json'), 'utf8'), index: JSON.parse(readFileSync(join(dir, 'state/tables-index.json'), 'utf8')) }
   }
   const off = night({ leftOut: [], bStops: 2 })
   ok('with an empty list every feed is read', off.code === 0 && off.two.feeds.join() === 'Bus A,Bus B' && off.alone.stops.length === 2, off.log.slice(-600))
@@ -54,8 +54,10 @@ globalThis.setTimeout = (f, ms, ...a) => later(f, 0, ...a)
   ok('a county with no other feed keeps a table with no stops, and is not a failure', on.alone.stops.length === 0 && on.alone.feeds.length === 0 && /alone: every feed is left out/.test(on.log))
   const held = night({ leftOut: ['b'], down: A.url })
   ok('a night the other feed fails: its own stops stay as they were, and none of the agency left out come back', held.two.generatedAt === before && held.two.stops.map((s) => s.name).join() === 'Old A1,Old A2' && !/Bus B|Old B/.test(held.text), held.log.slice(-900))
-  ok('the marks of the agency go too', !Object.keys(held.two.carried).length && !held.two.carriedPastLimit.length && !('Bus B' in held.two.service) && held.two.routeCounts.join() === 'Bus A')
+  ok('the index does not date a county whose every feed is left out, and names the agency nowhere', !('alone' in on.index.counties) && 'two-feeds' in on.index.counties && 'alone' in off.index.counties && !Object.keys(held.index.fallback).length && !Object.keys(held.index.late).length)
+  ok('the marks of the agency go too', !Object.keys(held.two.fallback).length && !Object.keys(held.two.carried).length && !held.two.carriedPastLimit.length && !('Bus B' in held.two.service) && held.two.routeCounts.join() === 'Bus A')
 } finally { rmSync(dir, { recursive: true, force: true }) }
+ok('one id of an agency with an id per county leaves it out in all of them', (() => { const r = splitLeftOut({ x: [{ id: 'm', label: 'Rail' }, { id: 'a', label: 'A' }], y: [{ id: 'm_y', label: 'Rail' }] }, ['m_y']); return r.feeds.x.length === 1 && r.feeds.y.length === 0 && r.labels.x.join() === 'Rail' })())
 ok('an id that is no feed stops the run, so a typing mistake cannot pass for a removal', (() => { try { splitLeftOut({ x: [{ id: 'a', label: 'A' }] }, ['c']); return false } catch (e) { return /names no feed: c/.test(e.message) } })())
 ok('a table without the agency is not written again', cleaned({ feeds: ['A'], stops: [] }, ['B']) === null && cleaned(null, ['B']) === null)
 console.log(`\ntest-leftout ${fail ? `${fail} FAILED` : 'all passed'}`)

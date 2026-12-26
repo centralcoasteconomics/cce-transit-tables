@@ -475,7 +475,7 @@ for (const [county, feeds] of Object.entries(COUNTY_FEEDS)) {
   if (Object.keys(carriedNow).length) table.carried = carriedNow
   if (pastLimitNow.length) table.carriedPastLimit = pastLimitNow
   // Feeds built tonight from their second address, each with the first night of the run of such nights.
-  const second = onFallback.filter((l) => !carriedNow[l])
+  const second = onFallback.filter((l) => labels.includes(l) && !carriedNow[l])
   if (second.length) {
     table.fallback = Object.fromEntries(second.map((l) => [l, prev?.fallback?.[l] ?? TODAY]))
     note += ` (from the fallback: ${second.map((l) => `${l} since ${table.fallback[l]}`).join('; ')})`
@@ -495,10 +495,12 @@ if (!only.length) {
   // the first night of each: the county's own date stays fresh beside them, so nothing else here would show it.
   const index = {}, late = {}, fallback = {}
   for (const county of Object.keys(COUNTY_FEEDS)) {
+    // Every feed left out: nothing will ever refresh this table, so its age says nothing.
+    if (!COUNTY_FEEDS[county].length) continue
     const t = existsSync(`tables/${county}.json`) ? readTable(`tables/${county}.json`) : null
     index[county] = t?.generatedAt ?? null
     if (t?.carriedPastLimit?.length) late[county] = Object.fromEntries(t.carriedPastLimit.map((l) => [l, t.carried?.[l] ?? null]))
-    if (t?.fallback) fallback[county] = t.fallback
+    if (Object.keys(t?.fallback ?? {}).length) fallback[county] = t.fallback
   }
   writeFileSync('state/tables-index.json', JSON.stringify({ generatedAt: new Date().toISOString(), counties: index, late, fallback }, null, 1) + '\n')
 }
