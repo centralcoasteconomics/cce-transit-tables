@@ -38,7 +38,9 @@ stops have no `rAm` or `rPm`: read that as unknown, never as met (`route.mjs`, `
 **Route names where the app must ask (2026-12-26).** `rAm` and `rPm` are one route id's counts, and some
 agencies list one line under two ids (10N and 10S). A stop whose `am` and `pm` both reach two while no
 one id has two in each window also carries `routes`, the names of the routes seen there in the two
-windows, so the app can ask the member about them by name. Ids are never joined. No other stop has the
+windows, so the app can ask the member about them by name: the first 12, and `routesMore` when there are more. The
+names are the agency's own text, with control and direction characters removed and cut at 30 characters;
+a reader must still escape them. Ids are never joined. No other stop has the
 field, and a reader that does not know it ignores it (`route.mjs`, `test-route.mjs`).
 
 **Fallback URL (2026-10-22).** A feed in `transitFeeds.json` may carry `fallbackUrl`: a second

@@ -20,7 +20,7 @@ import { recordNight, flapStatus } from './flap.mjs'
 import { carryDropped } from './carry.mjs'
 import { downloadWithFallback } from './fallback.mjs'
 import { feedService, carriedService, serviceWarning } from './service.mjs'
-import { addRoute, bestRoute, routeCountFeeds, routesToConfirm } from './route.mjs'
+import { addRoute, bestRoute, cleanName, routeCountFeeds, routesToConfirm } from './route.mjs'
 
 const AM_START = 7 * 3600, AM_END = 9 * 3600
 const PM_START = 16 * 3600, PM_END = 18 * 3600
@@ -169,7 +169,7 @@ async function processFeed(feed) {
   const routeRows = csv(zip['routes.txt'])
   const routeType = new Map(routeRows.map((r) => [r.route_id, Number(r.route_type ?? 3)]))
   // The same choice as the app's own reader: the short name, else the long one.
-  const routeName = new Map(routeRows.map((r) => [r.route_id, r.route_short_name || r.route_long_name || r.route_id]))
+  const routeName = new Map(routeRows.map((r) => [r.route_id, cleanName(r.route_short_name) || cleanName(r.route_long_name) || r.route_id]))
   const trips = new Map(csv(zip['trips.txt']).map((r) => [r.trip_id, { serviceId: r.service_id, routeId: r.route_id, routeType: routeType.get(r.route_id) ?? 3 }]))
   const freqByTrip = new Map()
   for (const r of csv(zip['frequencies.txt'])) {
