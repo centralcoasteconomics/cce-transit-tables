@@ -73,7 +73,8 @@
       {
         "id": "fax",
         "url": "https://gis4u.fresno.gov/downloads/fax_gtfs.zip",
-        "label": "Fresno Area Express (FAX)"
+        "label": "Fresno Area Express (FAX)",
+        "fallbackUrl": "https://files.mobilitydatabase.org/mdb-90/latest.zip"
       },
       {
         "id": "fcrta",
@@ -110,7 +111,7 @@
     "kern": [
       {
         "id": "get",
-        "url": "http://eta.getbus.org/rtt/public/resource/gtfs.zip",
+        "url": "https://get.connexionz.net/rtt/public/resource/gtfs.zip",
         "label": "Golden Empire Transit (Bakersfield)"
       },
       {
@@ -456,7 +457,8 @@
       {
         "id": "nctd",
         "url": "https://lfportal.nctd.org/staticGTFS/google_transit.zip",
-        "label": "North County Transit District"
+        "label": "North County Transit District",
+        "fallbackUrl": "https://files.mobilitydatabase.org/mdb-3093/latest.zip"
       },
       {
         "id": "metrolink_sd",
@@ -516,12 +518,12 @@
     "san luis obispo": [
       {
         "id": "slorta",
-        "url": "http://slo.connexionz.net/rtt/public/resource/gtfs.zip",
+        "url": "https://slo.connexionz.net/rtt/public/resource/gtfs.zip",
         "label": "SLO Regional Transit Authority"
       },
       {
         "id": "slotransit",
-        "url": "http://slocity.connexionz.net/rtt/public/resource/gtfs.zip",
+        "url": "https://slocity.connexionz.net/rtt/public/resource/gtfs.zip",
         "label": "SLO Transit (city)"
       }
     ],
