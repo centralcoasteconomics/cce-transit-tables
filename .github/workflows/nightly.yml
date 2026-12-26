@@ -14,6 +14,10 @@ jobs:
         with: { node-version: 22 }
       - run: npm ci
 
+      # No 511.org file, and no catalog copy that is not on the list, is ever read. A registry that
+      # breaks this stops the run here: nothing is downloaded and every table stays as it was.
+      - run: node test-registry.mjs
+
       # preprocess.mjs exits non-zero when a county refuses to publish (every feed
       # failed, or the stop count collapsed against last night). That must NOT stop the
       # healthy counties from being committed — one bad feed should never hold eight good

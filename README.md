@@ -45,4 +45,7 @@ host of the same feed, tried only after `url` fails all its attempts (`fallback.
 **No 511.org files (2026-12-26).** 511.org's terms allow personal, non-commercial use only unless MTC
 agrees in writing, and some Mobility Database copies are copies of 511.org's files. Until that is
 agreed, no `url` or `fallbackUrl` may read one (`test-registry.mjs`). SamTrans therefore reads the file
-on its own site, whose timetable ended 2026-11-14; the table's `service` says so.
+on its own site, whose timetable ended 2026-11-14; the table's `service` says so. A catalog copy may
+be read only if its number is on that test's list, and the nightly job runs the test before it downloads
+anything. San Mateo's table was put back by hand on 2026-12-26 with the SamTrans stops of the 2026-12-25
+night, built from the agency's own file, so that a failed night cannot carry 511.org's stops.
