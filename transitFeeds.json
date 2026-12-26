@@ -492,7 +492,8 @@
       {
         "id": "sjrtd",
         "url": "https://sanjoaquinrtd.com/RTD-GTFS/RTD-GTFS.zip",
-        "label": "San Joaquin RTD"
+        "label": "San Joaquin RTD",
+        "fallbackUrl": "https://files.mobilitydatabase.org/mdb-886/latest.zip"
       },
       {
         "id": "grapeline",
