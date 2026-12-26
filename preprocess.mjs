@@ -18,7 +18,7 @@ import { parse } from 'csv-parse/sync'
 import { writeFileSync, mkdirSync, readFileSync, existsSync } from 'node:fs'
 import { recordNight, flapStatus } from './flap.mjs'
 import { carryDropped, MAX_CARRY_NIGHTS } from './carry.mjs'
-import { downloadWithFallback } from './fallback.mjs'
+import { downloadWithFallback, fallbackBehind } from './fallback.mjs'
 import { feedService, carriedService, serviceWarning } from './service.mjs'
 import { addRoute, bestRoute, routeCountFeeds } from './route.mjs'
 import { splitLeftOut, cleaned } from './leftout.mjs'
@@ -159,12 +159,12 @@ async function downloadZipFrom(feed, url) {
 async function downloadZip(feed) {
   const r = await downloadWithFallback(feed, (url) => downloadZipFrom(feed, url), (m) => console.warn(m))
   if (r.usedFallback) console.warn(`  ${feed.id}: built from fallbackUrl ${r.url}`)
-  return r.zip
+  return r
 }
 
 async function processFeed(feed) {
   console.log(`  ${feed.id}: downloading ${feed.url}${feed.fallbackUrl ? ` (fallback ${feed.fallbackUrl})` : ''}`)
-  const zip = await downloadZip(feed)
+  const { zip, usedFallback } = await downloadZip(feed)
   const stops = new Map()
   for (const r of csv(zip['stops.txt'])) {
     const lat = Number(r.stop_lat), lng = Number(r.stop_lon)
@@ -261,7 +261,7 @@ async function processFeed(feed) {
   const service = feedService(calendar, calendarDates, new Set([...trips.values()].map((t) => t.serviceId)), refDate, TODAY)
   const warning = serviceWarning(service, TODAY)
   if (warning) console.warn(`  ${feed.id}: ${warning}`)
-  return { refDate, stops: out, service }
+  return { refDate, stops: out, service, usedFallback }
 }
 
 // EXPECTED-OUTAGE REGISTER (2026-09-25). The guards below are correct and must never be
@@ -347,10 +347,18 @@ for (const [county, feeds] of Object.entries(COUNTY_FEEDS)) {
   const labels = []
   const failedFeeds = []
   const service = {}
+  const onFallback = []
+  const prevPath = `tables/${county}.json`
+  const prev = existsSync(prevPath) ? readTable(prevPath) : null
   let refDate = 'none'
   for (const feed of feeds) {
     try {
       const r = await processFeed(feed)
+      if (r.usedFallback) {
+        onFallback.push(feed.label)
+        const had = prev?.service?.[feed.label]
+        if (fallbackBehind(r.service, had)) throw new Error(`the fallback copy ends ${r.service.last ?? 'on no day'}, before the ${had.last} last read`)
+      }
       stops.push(...r.stops)
       labels.push(feed.label)
       service[feed.label] = r.service
@@ -358,11 +366,13 @@ for (const [county, feeds] of Object.entries(COUNTY_FEEDS)) {
     } catch (e) {
       console.error(`  ${feed.id}: FAILED — ${e.message} (keeping previous table's data absent for this feed)`)
       failedFeeds.push(feed)
+      if (feed.fallbackUrl && !onFallback.includes(feed.label)) onFallback.push(feed.label)
     }
   }
   if (!only.length) for (const feed of feeds) recordNight(history, `${county}/${feed.id}`, TODAY, !failedFeeds.includes(feed))
-  const prevPath = `tables/${county}.json`
-  const prev = existsSync(prevPath) ? readTable(prevPath) : null
+  // The agency's own address, by itself, for a feed that has a second one: a night built from the fallback is a good
+  // night for the feed and a failed one here, so an address that stays down for weeks can be seen.
+  if (!only.length) for (const feed of feeds.filter((f) => f.fallbackUrl)) recordNight(history, `${county}/${feed.id} primary`, TODAY, !onFallback.includes(feed.label))
   // Classify once, before either guard fires: a county is "excused" only when at least one
   // feed failed AND every one of those failures is covered by an unexpired entry. The hold
   // itself is unaffected either way — this decides the exit code, nothing else.
@@ -464,6 +474,12 @@ for (const [county, feeds] of Object.entries(COUNTY_FEEDS)) {
   const table = { generatedAt: new Date().toISOString(), county, refDate, feeds: labels, service, routeCounts: routeCountFeeds(stops, labels), stops }
   if (Object.keys(carriedNow).length) table.carried = carriedNow
   if (pastLimitNow.length) table.carriedPastLimit = pastLimitNow
+  // Feeds built tonight from their second address, each with the first night of the run of such nights.
+  const second = onFallback.filter((l) => !carriedNow[l])
+  if (second.length) {
+    table.fallback = Object.fromEntries(second.map((l) => [l, prev?.fallback?.[l] ?? TODAY]))
+    note += ` (from the fallback: ${second.map((l) => `${l} since ${table.fallback[l]}`).join('; ')})`
+  }
   writeFileSync(`tables/${county}.json`, JSON.stringify(table))
   const delta = prev && prev.stops.length ? ` (was ${prev.stops.length})` : ''
   summary.push(`${county}: ${stops.length} stops${delta}, ${labels.length}/${feeds.length} feeds${note}`)
@@ -475,12 +491,16 @@ if (!only.length) {
   // FRESHNESS PER COUNTY (2026-10-19). A green run says nothing about a county whose table has been
   // HELD for a week (a dropout, a collapse, or now a flapping feed). Each county's table age goes to
   // one small file the app's `npm run health` reads, so a held county ages visibly.
-  const index = {}
+  // `late` and `fallback` name the feeds carried past the limit and the ones read from their second address, with
+  // the first night of each: the county's own date stays fresh beside them, so nothing else here would show it.
+  const index = {}, late = {}, fallback = {}
   for (const county of Object.keys(COUNTY_FEEDS)) {
     const t = existsSync(`tables/${county}.json`) ? readTable(`tables/${county}.json`) : null
     index[county] = t?.generatedAt ?? null
+    if (t?.carriedPastLimit?.length) late[county] = Object.fromEntries(t.carriedPastLimit.map((l) => [l, t.carried?.[l] ?? null]))
+    if (t?.fallback) fallback[county] = t.fallback
   }
-  writeFileSync('state/tables-index.json', JSON.stringify({ generatedAt: new Date().toISOString(), counties: index }, null, 1) + '\n')
+  writeFileSync('state/tables-index.json', JSON.stringify({ generatedAt: new Date().toISOString(), counties: index, late, fallback }, null, 1) + '\n')
 }
 
 // Held on a feed that fails some nights and recovers on its own (flap.mjs). Still held, still
