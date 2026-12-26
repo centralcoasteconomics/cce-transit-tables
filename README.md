@@ -28,6 +28,13 @@ timetable has service, the weekday counted (`ref`), and whether any of the seven
 has service (`inWeek`). The app uses it to say which agency's timetable is out of date and since when
 (`service.mjs`). Tables built before 2026-12-26 do not have it.
 
+**The best single route (2026-12-26).** `am` and `pm` add up every route at a stop, and stay as they
+are. `rAm` and `rPm` on each stop are ONE route's departures in the same two windows: the route with
+the most in its thinner window. The AHSC proximity rule needs two departures on the same route in
+each window, which the totals cannot show. The table's `routeCounts` lists the feeds whose every
+stop here has the two numbers. A feed carried from an older table is left off that list, and its
+stops have no `rAm` or `rPm`: read that as unknown, never as met (`route.mjs`, `test-route.mjs`).
+
 **Fallback URL (2026-10-22).** A feed in `transitFeeds.json` may carry `fallbackUrl`: a second
 host of the same feed, tried only after `url` fails all its attempts (`fallback.mjs`,
 `test-fallback.mjs`). The run log says when a table was built from it. Long Beach Transit uses it

@@ -8,6 +8,7 @@
  * (headway = 120min / departures; frequency test = both windows ≤ 30min) — so the
  * heavy 20MB+ feed parsing happens here (GitHub Actions, nightly), not in the Worker.
  *
+ * Each stop also carries its best single route's own counts, rAm and rPm (route.mjs).
  * Output: tables/<county>.json
  * Parity source: app src/main/connectors/transit/gtfs.ts (2026-08; keep in sync).
  */
@@ -19,6 +20,7 @@ import { recordNight, flapStatus } from './flap.mjs'
 import { carryDropped } from './carry.mjs'
 import { downloadWithFallback } from './fallback.mjs'
 import { feedService, carriedService, serviceWarning } from './service.mjs'
+import { addRoute, bestRoute, routeCountFeeds } from './route.mjs'
 
 const AM_START = 7 * 3600, AM_END = 9 * 3600
 const PM_START = 16 * 3600, PM_END = 18 * 3600
@@ -165,7 +167,7 @@ async function processFeed(feed) {
     if (Number.isFinite(lat) && Number.isFinite(lng)) stops.set(r.stop_id, { lat, lng, name: r.stop_name ?? '' })
   }
   const routeType = new Map(csv(zip['routes.txt']).map((r) => [r.route_id, Number(r.route_type ?? 3)]))
-  const trips = new Map(csv(zip['trips.txt']).map((r) => [r.trip_id, { serviceId: r.service_id, routeType: routeType.get(r.route_id) ?? 3 }]))
+  const trips = new Map(csv(zip['trips.txt']).map((r) => [r.trip_id, { serviceId: r.service_id, routeId: r.route_id, routeType: routeType.get(r.route_id) ?? 3 }]))
   const freqByTrip = new Map()
   for (const r of csv(zip['frequencies.txt'])) {
     const s = toSec(r.start_time), e = toSec(r.end_time), h = Number(r.headway_secs)
@@ -221,17 +223,20 @@ async function processFeed(feed) {
     const trip = trips.get(tripId)
     if (!trip || !active.has(trip.serviceId)) continue
     const stopId = f[iStop].trim()
-    const a = acc.get(stopId) ?? { am: 0, pm: 0, bestRt: 3 }
+    const a = acc.get(stopId) ?? { am: 0, pm: 0, bestRt: 3, byRoute: new Map() }
     const freqs = freqByTrip.get(tripId)
+    let am = 0, pm = 0
     if (freqs && freqs.length) {
-      for (const fr of freqs) { a.am += freqCountInWindow(fr, AM_START, AM_END); a.pm += freqCountInWindow(fr, PM_START, PM_END) }
+      for (const fr of freqs) { am += freqCountInWindow(fr, AM_START, AM_END); pm += freqCountInWindow(fr, PM_START, PM_END) }
     } else {
       const sec = toSec(f[iDep].trim())
       if (sec != null) {
-        if (sec >= AM_START && sec < AM_END) a.am++
-        if (sec >= PM_START && sec < PM_END) a.pm++
+        if (sec >= AM_START && sec < AM_END) am++
+        if (sec >= PM_START && sec < PM_END) pm++
       }
     }
+    a.am += am; a.pm += pm
+    addRoute(a.byRoute, trip.routeId, am, pm)
     if (RANK.indexOf(routeTypeToStop(trip.routeType)) > RANK.indexOf(routeTypeToStop(a.bestRt))) a.bestRt = trip.routeType
     acc.set(stopId, a)
   }
@@ -243,7 +248,8 @@ async function processFeed(feed) {
     if (!s) continue
     out.push({
       name: s.name, lat: s.lat, lng: s.lng,
-      am: a.am, pm: a.pm, stopType: routeTypeToStop(a.bestRt), feedSource: feed.label
+      am: a.am, pm: a.pm, stopType: routeTypeToStop(a.bestRt), feedSource: feed.label,
+      ...bestRoute(a.byRoute) // rAm, rPm: one route's own departures (route.mjs)
     })
   }
   console.log(`  ${feed.id}: ${out.length} stops with peak service (ref weekday ${refDate})`)
@@ -436,7 +442,7 @@ for (const [county, feeds] of Object.entries(COUNTY_FEEDS)) {
     }
   }
 
-  const table = { generatedAt: new Date().toISOString(), county, refDate, feeds: labels, service, stops }
+  const table = { generatedAt: new Date().toISOString(), county, refDate, feeds: labels, service, routeCounts: routeCountFeeds(stops, labels), stops }
   if (Object.keys(carriedNow).length) table.carried = carriedNow
   writeFileSync(`tables/${county}.json`, JSON.stringify(table))
   const delta = prev && prev.stops.length ? ` (was ${prev.stops.length})` : ''
