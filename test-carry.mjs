@@ -23,7 +23,11 @@ const prev = {
 }
 {
   const r = carryDropped({ ...prev, carried: { Metrolink: '20261014' } }, ['Metrolink'], '20261021')
-  ok(`carried ${MAX_CARRY_NIGHTS} nights holds the county`, !r.ok && /limit/.test(r.reason), r.reason)
+  ok(`carried ${MAX_CARRY_NIGHTS} nights: its stops stay, and it is marked past the limit`, r.ok && r.stops.length === 1 && r.pastLimit.join() === 'Metrolink' && r.carried.Metrolink === '20261014')
+  const y = carryDropped({ ...prev, carried: { Metrolink: '20261015' } }, ['Metrolink'], '20261021')
+  ok('one night less is not marked', y.ok && y.pastLimit.length === 0)
+  const two = carryDropped({ ...prev, carried: { Metrolink: '20261001', 'Bus A': '20261020' } }, ['Metrolink', 'Bus A'], '20261021')
+  ok('only the feed past the limit is marked', two.ok && two.stops.length === 3 && two.pastLimit.join() === 'Metrolink')
 }
 {
   const r = carryDropped({ ...prev, carried: { Metrolink: '20261030' } }, ['Metrolink'], '20261102')
@@ -39,7 +43,7 @@ const prev = {
 }
 {
   const r = carryDropped({ ...prev, generatedAt: '2026-09-20T10:30:00.000Z' }, ['Metrolink'], '20261021')
-  ok('a table held for a month is not carried again', !r.ok, r.reason)
+  ok('a feed from a table held for a month is marked at once', r.ok && r.pastLimit.join() === 'Metrolink' && r.carried.Metrolink === '20260920')
   const y = carryDropped({ ...prev, generatedAt: '2026-10-20T10:30:00.000Z' }, ['Metrolink'], '20261021')
   ok('a table built last night counts from last night', y.ok && y.carried.Metrolink === '20261020')
 }

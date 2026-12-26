@@ -17,7 +17,7 @@ import { unzipSync, strFromU8 } from 'fflate'
 import { parse } from 'csv-parse/sync'
 import { writeFileSync, mkdirSync, readFileSync, existsSync } from 'node:fs'
 import { recordNight, flapStatus } from './flap.mjs'
-import { carryDropped } from './carry.mjs'
+import { carryDropped, MAX_CARRY_NIGHTS } from './carry.mjs'
 import { downloadWithFallback } from './fallback.mjs'
 import { feedService, carriedService, serviceWarning } from './service.mjs'
 import { addRoute, bestRoute, routeCountFeeds } from './route.mjs'
@@ -368,6 +368,7 @@ for (const [county, feeds] of Object.entries(COUNTY_FEEDS)) {
   const flapOnly = excused && unregistered.length > 0
   const flapText = unregistered.map((f) => `${f.id} ${flaps.get(f).failed}/${flaps.get(f).nights} nights failed`).join('; ')
   let carriedNow = {}
+  let pastLimitNow = []
   let note = !excused ? '' : flapOnly ? ` (FLAPPING: ${flapText})` : ' — KNOWN OUTAGE, already acknowledged'
   const excusedList = flapOnly ? flapping : acknowledged
   // A county whose every feed failed must NOT get an empty table published. The Worker
@@ -404,7 +405,8 @@ for (const [county, feeds] of Object.entries(COUNTY_FEEDS)) {
       .filter((label) => prev.feeds.includes(label) && !labels.includes(label))
     // Per-feed hold (carry.mjs): keep only the dropped feeds' own stops from last night and
     // publish the rest fresh. Still reported (red unless acknowledged or flapping); the whole
-    // county is held only when a dropped feed cannot be carried.
+    // county is held only when a dropped feed has no stops of its own to carry. A feed carried for
+    // MAX_CARRY_NIGHTS or more is marked, and is red unless acknowledged; it never holds the others.
     const carry = dropped.length ? carryDropped(prev, dropped, TODAY) : null
     if (carry?.ok) {
       console.error(`  ${county}: carrying last night's stops for ${dropped.join('; ')} (failed tonight); publishing the other feeds fresh`)
@@ -412,8 +414,11 @@ for (const [county, feeds] of Object.entries(COUNTY_FEEDS)) {
       labels.push(...dropped)
       carriedNow = carry.carried
       Object.assign(service, carriedService(prev, dropped))
-      note += ` (carried: ${Object.entries(carry.carried).map(([l, d]) => `${l} since ${d}`).join('; ')})`
-      ;(excused ? excusedList : failures).push(`${county}: feed carried forward: ${dropped.join('; ')}${flapOnly ? `; ${flapText}` : ''}`)
+      pastLimitNow = carry.pastLimit
+      const late = carry.pastLimit.map((l) => `${l} since ${carry.carried[l]}`).join('; ')
+      const lateIsNew = unregistered.some((f) => carry.pastLimit.includes(f.label))
+      note += ` (carried: ${Object.entries(carry.carried).map(([l, d]) => `${l} since ${d}`).join('; ')})${late ? ` (PAST THE ${MAX_CARRY_NIGHTS} NIGHT LIMIT: ${late})` : ''}`
+      ;(excused && !lateIsNew ? excusedList : failures).push(`${county}: feed carried forward: ${dropped.join('; ')}${flapOnly ? `; ${flapText}` : ''}${late ? `; past the ${MAX_CARRY_NIGHTS} night limit: ${late}` : ''}`)
     } else if (dropped.length) {
       if (carry) console.error(`  ${county}: cannot carry: ${carry.reason}`)
       console.error(
@@ -444,6 +449,7 @@ for (const [county, feeds] of Object.entries(COUNTY_FEEDS)) {
 
   const table = { generatedAt: new Date().toISOString(), county, refDate, feeds: labels, service, routeCounts: routeCountFeeds(stops, labels), stops }
   if (Object.keys(carriedNow).length) table.carried = carriedNow
+  if (pastLimitNow.length) table.carriedPastLimit = pastLimitNow
   writeFileSync(`tables/${county}.json`, JSON.stringify(table))
   const delta = prev && prev.stops.length ? ` (was ${prev.stops.length})` : ''
   summary.push(`${county}: ${stops.length} stops${delta}, ${labels.length}/${feeds.length} feeds${note}`)

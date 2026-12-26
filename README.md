@@ -20,7 +20,9 @@ starts counting from the first nightly after deploy, so it takes effect after ab
 **Per-feed hold (2026-10-21).** A feed that contributed last night and fails tonight no longer
 holds its whole county. Its own stops (each stop's `feedSource`) are carried from the previous
 table and every other feed publishes fresh; the table records `carried` (feed label to the first
-night it was carried). After 7 nights of carrying, the old rule applies: the county is held. The
+night it was carried). After 7 nights of carrying, the table also lists the feed in
+`carriedPastLimit` and the run is red unless the outage is acknowledged; the feed's stops stay and
+the county's other feeds go on updating (2026-12-26; before that the county was held whole). The
 run still goes red unless the failure is acknowledged or flapping (`carry.mjs`, `test-carry.mjs`).
 
 Each table also records `service`, one entry per feed label: the first and last days the feed's own
