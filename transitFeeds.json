@@ -531,7 +531,7 @@
     "san mateo": [
       {
         "id": "samtrans",
-        "url": "https://files.mobilitydatabase.org/mdb-2708/latest.zip",
+        "url": "https://www.samtrans.com/Assets/GTFS/samtrans/ST-GTFS.zip",
         "label": "SamTrans"
       },
       {
@@ -701,6 +701,6 @@
       }
     ]
   },
-  "_mirrorNote": "MTS is served from the Mobility Database mirror because sdmts.com refuses connections from non-browser clients (verified 2026-08-29, same failure class as FEMA). The mirror was checked for currency before wiring \u2014 service window and feed_version both current \u2014 and the feed-vintage machinery will flag it if the mirror ever falls behind. 2026-12-25: the first mirror address stopped updating 2026-06-04 and its timetable ended 2026-09-05, so MTS now reads the catalog's current copy (mdb-13). SamTrans reads the catalog copy too (mdb-2708): the file on its own site ended 2026-11-14 and its newer one goes to 511.org (API key), which the catalog reads.",
+  "_mirrorNote": "MTS is served from the Mobility Database mirror because sdmts.com refuses connections from non-browser clients (verified 2026-08-29, same failure class as FEMA). The mirror was checked for currency before wiring \u2014 service window and feed_version both current \u2014 and the feed-vintage machinery will flag it if the mirror ever falls behind. 2026-12-25: the first mirror address stopped updating 2026-06-04 and its timetable ended 2026-09-05, so MTS now reads the catalog's current copy (mdb-13). 2026-12-26: SamTrans reads the file on its own site again. That file's timetable ended 2026-11-14 and the table's service dates say so. The catalog copy (mdb-2708) is current, but it is a copy of 511.org's file, and 511.org's terms allow personal, non-commercial use only unless MTC agrees in writing, so no feed here may read a 511.org file or a catalog copy of one until that is agreed (test-registry.mjs).",
   "_sharedFeedNote": "BART, Caltrain, Eastern Sierra Transit and Metrolink cross county lines. The engine reads feeds per county and requires unique ids, so the same URL is registered once per county it serves (bart / bart_cc / bart_sm, caltrain / caltrain_sf / caltrain_sc, easternsierra / easternsierra_mono, metrolink / metrolink_orange / metrolink_riverside / metrolink_sb / metrolink_ventura / metrolink_sd). The nightly pipeline downloads each registration separately; the files are under 1 MB (Metrolink 0.44 MB, 2026-10-21)."
 }

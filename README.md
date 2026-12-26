@@ -41,3 +41,8 @@ stops have no `rAm` or `rPm`: read that as unknown, never as met (`route.mjs`, `
 host of the same feed, tried only after `url` fails all its attempts (`fallback.mjs`,
 `test-fallback.mjs`). The run log says when a table was built from it. Long Beach Transit uses it
 (official Google Drive link first, then the Mobility Database hosted copy, mdb-1198).
+
+**No 511.org files (2026-12-26).** 511.org's terms allow personal, non-commercial use only unless MTC
+agrees in writing, and some Mobility Database copies are copies of 511.org's files. Until that is
+agreed, no `url` or `fallbackUrl` may read one (`test-registry.mjs`). SamTrans therefore reads the file
+on its own site, whose timetable ended 2026-11-14; the table's `service` says so.
