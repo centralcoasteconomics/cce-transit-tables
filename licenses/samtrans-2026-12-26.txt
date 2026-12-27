@@ -1,0 +1,36 @@
+SamTrans (San Mateo County Transit District): the license its GTFS file is used under.
+Source: https://www.samtrans.com/developer (copied 2026-12-26 19:17 EST; the agency may change it).
+Accepted for Central Coast Economics by its owner on 2026-12-26.
+File: https://www.samtrans.com/Assets/GTFS/samtrans/ST-GTFS.zip, the same bytes that day as the page's download link
+(sha256 b18216ff46c79d65d6e96d3f6b262c5f9d677ceaf02d306b24fba720f6bed087).
+What we keep to: no SamTrans logo, system map or trademark as a brand; the data is as is; the agency may change or withdraw it.
+
+The agency's text, without its privacy policy:
+
+By Downloading the latest SamTrans GTFS file you agree to the Developer License Agreement and Privacy Policy:
+
+Developer License Agreement
+
+The San Mateo County Transit District hereby grants you (Licensee) non-exclusive, limited and revocable rights to use, reproduce, and redistribute Transit District Data (Data) subject to the following Terms:
+
+Transit District trademarks and copyrighted materials, including any confusingly similar variants, may not be used in association with Data unless approved by the Transit District.
+
+Data is provided on an "as is" and "as available" basis. Transit District makes no representations or warranties of any kind, express or implied. Transit District disclaims all warranties, express or implied, including but not limited to implied warranties of merchantability and fitness for a particular purpose. Transit District and its employees, officers, directors and agents will not be liable for damages of any kind arising from the use of Data including but not limited to direct, indirect, incidental, punitive and consequential damages.
+
+Transit District reserves the right to alter and/or no longer provide Data at any time without prior notice.
+
+The Transit District maintains title, ownership, rights and interest in and to Data.
+
+By using Transit District Data, you agree to be bound by all of the Terms and Conditions set forth in this agreement.
+
+Applicable Law
+
+The laws of the State of California shall govern all rights and obligations under this Agreement, without giving effect to any principles of conflicts of laws.
+
+Entire Agreement
+
+This Agreement constitutes the complete and exclusive agreement between Transit District and Licensee with respect to the subject matter hereof and supersedes all prior oral or written understandings, communications, or agreements not specifically incorporated herein. Transit District reserves the right to modify or revoke this agreement at any time.
+
+NOTE:
+
+We can list your app on our website only if the data is accurate and is free to use. You may not use our brand (i.e. SamTrans logo) or System Map without the express written consent of SamTrans.

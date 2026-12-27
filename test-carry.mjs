@@ -47,6 +47,10 @@ const prev = {
   const y = carryDropped({ ...prev, generatedAt: '2026-10-20T10:30:00.000Z' }, ['Metrolink'], '20261021')
   ok('a table built last night counts from last night', y.ok && y.carried.Metrolink === '20261020')
 }
+{
+  const r = carryDropped({ ...prev, feeds: ['Metrolink', 'Bus A', 'Bus C'] }, ['Metrolink', 'Bus C'], '20261021')
+  ok('a feed listed with no stops of its own holds nobody, and is written down as carried', r.ok && r.stops.length === 1 && r.carried['Bus C'] === '20261021')
+}
 ok('the reasons carry no em or en dashes', !/[–—]/.test(carryDropped(prev, ['Bus B'], '20261021').reason))
 console.log(`\ntest-carry ${fail ? `${fail} FAILED` : 'all passed'}`)
 process.exit(fail ? 1 : 0)
