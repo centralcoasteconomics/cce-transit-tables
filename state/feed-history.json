@@ -963,7 +963,7 @@
   "20261225": true,
   "20261226": true,
   "20261227": false,
-  "20261228": false
+  "20261228": true
  },
  "riverside/sunline": {
   "20261207": true,
@@ -2623,7 +2623,7 @@
  },
  "fresno/fax primary": {
   "20261227": false,
-  "20261228": false
+  "20261228": true
  },
  "los-angeles/lbt primary": {
   "20261227": true,
@@ -2635,6 +2635,6 @@
  },
  "san-joaquin/sjrtd primary": {
   "20261227": false,
-  "20261228": false
+  "20261228": true
  }
 }
